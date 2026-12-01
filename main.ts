@@ -10,7 +10,7 @@
 // The program runs twice and both runs must write the same bytes: it only
 // copies files and builds the dossier from them, so it is deterministic.
 
-import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier, DossierError } from './vendor/makefun-game.ts';
@@ -20,8 +20,12 @@ const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 // Start from an empty output directory (never the directory itself: only
 // what is inside it), so a second run writes exactly what the first wrote.
-rmSync(out, { recursive: true, force: true });
+// The grader mounts /output itself (root-owned): removing it fails, so clear
+// only its entries.
 mkdirSync(out, { recursive: true });
+for (const entry of readdirSync(out)) {
+  rmSync(join(out, entry), { recursive: true, force: true });
+}
 cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
 if (existsSync(join(here, 'screenshots'))) {
